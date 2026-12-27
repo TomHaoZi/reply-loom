@@ -25,7 +25,10 @@ narrow.addEventListener('change',layout);
 $('toggle').onclick=()=>expand($('settings').hidden);
 $('view').onclick=()=>{expand(false);$('board').focus();$('board').scrollIntoView({block:'start'})};
 
-function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Replay'}
+function playLabel(){
+  $('play').textContent=timer?'Ⅱ Pause':step>0 && step<rows.length?'▶ Resume':'▶ Replay';
+}
+function stop(){clearInterval(timer);timer=null;playLabel()}
 function load(){
   previous=null;const n=$('preset').selectedIndex;
   rows=presets[n].map((query,i)=>({query,panel:(n===2 && i===1)||(n===3 && i%2===1)?'Preview':'Search'}));
@@ -52,12 +55,12 @@ function custom(){$('preset').selectedIndex=presets.length;check()}
 function check(){
   $('reason').textContent=reasons[policy];
   stop();previous=null;
-  const invalid=rows.findIndex(r=>!r.query.trim());
-  document.querySelectorAll('.row input').forEach((el,i)=>el.setAttribute('aria-invalid',String(!rows[i].query.trim())));
+  const invalid=rows.findIndex(r=>!validQuery(r.query));
+  document.querySelectorAll('.row input').forEach((el,i)=>el.setAttribute('aria-invalid',String(!validQuery(rows[i].query))));
   $('view').disabled=$('toggle').disabled=invalid!==-1;
   try{model=analyze(rows)}catch(e){
     document.querySelector('[value="'+policy+'"]').checked=true;
-    $('error').textContent=invalid>=0?'Enter a query for request '+(invalid+1)+' to resume.':e.message;
+    $('error').textContent=invalid>=0?'Enter a visible query for request '+(invalid+1)+' without direction controls.':e.message;
     document.querySelector('.output').hidden=$('save').disabled=true;return;
   }
   $('error').textContent='';
@@ -75,6 +78,7 @@ for(const [key,[name]] of Object.entries(rules)){
   $('rules').append(label);
 }
 function draw(){
+  playLabel();
   const {orders,counts,replay,latest}=model;
   const seq=orders[order],trace=replay(seq,policy),n=rows.length;
   const current=trace.steps[step-1],visible=current?.visible||{};
@@ -210,4 +214,9 @@ test('Only current replies may paint each panel',t=>{
     $('saved').textContent='Download unavailable. Enable downloads for this page and try again.';
   }
 };
-load();
+if(typeof analyze==='function' && typeof validQuery==='function'){
+  load();
+  document.querySelector('main').hidden=false;
+  $('help').hidden=false;
+  $('boot').hidden=true;
+}

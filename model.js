@@ -1,9 +1,12 @@
 'use strict';
 // Requests are numbered in launch order. All are pending before the first reply.
+function validQuery(value) {
+  return typeof value==='string' && value.length<=24 &&
+    /[^\s\p{Default_Ignorable_Code_Point}\p{Cc}]/u.test(value) && !/\p{Bidi_Control}/u.test(value);
+}
 function analyze(rows) {
   if (!Array.isArray(rows) || rows.length < 2 || rows.length > 6 ||
-      rows.some(r => !['Search','Preview'].includes(r.panel) ||
-          typeof r.query !== 'string' || !r.query.trim() || r.query.length > 24))
+      Array.from(rows).some(r => !r || !['Search','Preview'].includes(r.panel) || !validQuery(r.query)))
     throw Error('Use 2–6 requests with a panel and a label of 1–24 characters.');
   const latest = Object.fromEntries(rows.map((r,i)=>[r.panel,i]));
   const ids = rows.map((_,i)=>i);

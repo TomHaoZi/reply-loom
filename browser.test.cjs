@@ -20,6 +20,7 @@ const {spawnSync}=require('node:child_process');
  await p.click('#find');assert.equal(await read('status'),'Stale result');
  await p.click('#prev');await p.click('#play');await p.waitForFunction(()=>document.querySelector('#progress').textContent==='1 / 3');await p.click('#play');
  assert.equal(await read('progress'),'1 / 3');
+ assert.match(await read('play'),/Resume/);
  for(const [index,expected] of [[1,3],[2,6],[3,540],[0,4]]){
    await p.selectOption('#preset',{index});
    assert.equal(await read('counts'),expected+' of '+(index===3?720:6)+' end incorrectly');
@@ -41,6 +42,17 @@ const {spawnSync}=require('node:child_process');
  await p.click('[aria-label="Remove request 3"]');
  assert.equal(await read('counts'),'0 of 120 end incorrectly');
  await p.click('#help');await p.keyboard.press('Escape');assert.ok(await p.isHidden('dialog'));
+ for(const file of ['model.js','ui.js']){
+   const offline=await browser.newPage();
+   await offline.route('**/'+file,route=>route.abort());
+   await offline.goto(p.url());
+   assert.ok(await offline.isHidden('#play'));
+   assert.match(await offline.innerText('#bootMessage'),/Reload/);
+   await offline.unroute('**/'+file);
+   await offline.reload();
+   assert.equal(await offline.innerText('#counts'),'4 of 6 end incorrectly');
+   await offline.close();
+ }
  assert.deepEqual(errors,[]);console.log('PASS: six widths, replay, all presets, eight exported tests, edits, limits and help');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

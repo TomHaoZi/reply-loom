@@ -29,7 +29,7 @@ test('all 720 permutations are unique and per-panel filtering is safe',()=>{
  for(const o of m.orders) assert.equal([...o].sort().join(),'0,1,2,3,4,5');
 });
 test('invalid sizes, labels and panel names are rejected',()=>{
- for(const r of [[],example('a'),example('a',' '),example('a','a'.repeat(25)),example(...'abcdefg'),[{},{}]])assert.throws(()=>analyze(r));
+ for(const r of [[],example('a'),example('a',' '),example('a','a'.repeat(25)),example('a','\u200b'),example('a','ab\u202ecd'),Array(2),[null,null],example(...'abcdefg'),[{},{}]])assert.throws(()=>analyze(r));
 });
 test('all panel assignments agree with independent counting formulas',()=>{
  const factorial=n=>n<2?1:n*factorial(n-1);

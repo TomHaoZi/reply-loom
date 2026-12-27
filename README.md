@@ -36,7 +36,11 @@ Each row represents a separate version, even for identical labels. All requests 
 
 Counts describe exhaustive coverage of this finite model. They do not estimate real-world probabilities or certify an application. The test exercises a synchronous decision function. It does not call your backend or inspect actual application code. The model excludes interleaved launches, failures, cancellation, caching, retries and incremental results. The fix assumes only the latest result per panel is wanted.
 
+Query fields allow 24 UTF-16 code units. Blank or invisible-only queries and explicit bidirectional formatting controls are rejected. Ordinary right-to-left text is supported. Downloads contain your synthetic labels. If either JavaScript file fails to load, restore both files alongside index.html and reload.
+
 ## Reproduce the checks
+
+Run `node oracle.test.cjs` to independently enumerate orders by insertion and reconstruct each visible panel from the received prefix. The cross-check covers 360 input sets, 66,560 traces and 339,328 intermediate states across all four rules.
 
 Run `node --test model.test.cjs`. Six tests cover transient writes, repeated queries, missing panels, six-request coverage, input validation and all 124 panel assignments for two to six requests.
 
