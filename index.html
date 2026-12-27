@@ -6,7 +6,7 @@
 <button id="help">How it works</button></nav></header>
 <main>
 <div class="intro"><div><h1>Which reply wins?</h1><p>Press Replay to see how a late response can overwrite a newer result.</p></div>
-<div class="scenario"><label for="preset">Scenario</label><select id="preset"><option>Search as you type</option><option>Same query, new data</option><option>Two independent panels</option><option disabled>Custom sequence</option></select></div></div>
+<div class="scenario"><label for="preset">Scenario</label><select id="preset"><option>Search as you type</option><option>Same query, new data</option><option>Two independent panels</option><option>Two panels, six replies</option><option disabled>Custom sequence</option></select></div></div>
 <div class="grid"><section class="inputs" aria-labelledby="editor"><button id="toggle" aria-expanded="false" aria-controls="settings">Edit requests &amp; rule</button><div id="settings"><h2 id="editor">Request sequence</h2>
 <div class="labels"><span>Panel</span><span>Query</span></div>
 <div id="fields"></div>
@@ -15,7 +15,7 @@
 </section>
 <section class="output" aria-label="Replay results">
 <div class="board" tabindex="-1" id="board">
-<div class="tools"><h2>Response order</h2><div><button id="prev" aria-label="Previous order">←</button><span id="position"></span><button id="next" aria-label="Next order">→</button></div></div>
+<div class="tools"><h2>Response order</h2><div><button id="prev" aria-label="Previous order">←</button><span id="position" aria-live="polite" aria-atomic="true"></span><button id="next" aria-label="Next order">→</button></div></div>
 <div id="ruleName"></div><div class="axis"><span>Sent</span><span>Received</span></div>
 <div id="plot" role="img"></div>
 <div class="controls"><button id="play">▶ Replay</button><input type="range" min="0" id="step" aria-label="Responses received"><span id="progress"></span></div>
@@ -34,6 +34,6 @@
 <p>Imagine typing three searches before any results load. The latest request for each panel should be the only one allowed to paint it. A repeated query can return different data, so compare request numbers too.</p>
 <p>Choose a scenario or edit the synthetic labels. Follow a line from launch to arrival. Arrows change the arrival order. Scrub the timeline to see the screen after each reply.</p>
 <p>A failed order ends with an old or empty panel. A stale write can also flash briefly and be corrected later. The lab counts both across every permutation, without assigning probabilities.</p>
-<p>Apply fix keeps a separate latest request ID for each panel. Download test saves your example as a Node.js test with an editable update rule. It checks every write and final panel, so unsafe rules can fail on purpose.</p>
+<p>Apply fix keeps a separate latest request ID for each panel. Download test saves your example as a Node.js test with an editable update rule. The test reports the selected order first, then totals for every order. An old result counts as a failure even when a later reply corrects it.</p>
 <p>Scope covers 2–6 successful replies. Errors, cancellation, retries, actual network timing and real app code are outside the model. Edits disappear on reload.</p></dialog>
 </body></html>

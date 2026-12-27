@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const presets=[['ma','map','maple'],['map','maple','map'],['ocean','waves','oceanic']];
+const presets=[['ma','map','maple'],['map','maple','map'],['ocean','waves','oceanic'],['map','lake','maple','river','map','lake']];
 const rules={
   every:['Accept every reply','true'],
   label:['Match query text','query === latestQuery[panel]'],
@@ -28,8 +28,8 @@ $('view').onclick=()=>{expand(false);$('board').focus();$('board').scrollIntoVie
 function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Replay'}
 function load(){
   previous=null;const n=$('preset').selectedIndex;
-  rows=presets[n].map((query,i)=>({query,panel:n===2 && i===1?'Preview':'Search'}));
-  policy=['every','label','global'][n];
+  rows=presets[n].map((query,i)=>({query,panel:(n===2 && i===1)||(n===3 && i%2===1)?'Preview':'Search'}));
+  policy=['every','label','global','label'][n];
   fields();check();layout();
 }
 function fields(){
@@ -48,7 +48,7 @@ function fields(){
   });
   $('add').disabled=rows.length>=6;
 }
-function custom(){$('preset').selectedIndex=3;check()}
+function custom(){$('preset').selectedIndex=presets.length;check()}
 function check(){
   $('reason').textContent=reasons[policy];
   stop();previous=null;
@@ -84,7 +84,7 @@ function draw(){
   $('ruleName').textContent='Rule · '+rules[policy][0];
   $('reason').textContent=reasons[policy];
   $('plot').setAttribute('aria-label','Arrival order. '+trace.steps.map(({i,accept,wrong},j)=>'Request '+(i+1)+' '+rows[i].panel+' '+rows[i].query+', '+(j>=step?'pending':wrong?'stale':accept?'applied':'ignored')).join('. '));
-  $('hint').textContent=(failed||stale?'Expect a failure. ':'Expect a pass. ')+'Run node reply.test.cjs';
+  $('hint').textContent='Order '+(order+1)+' first. Checks all '+total+' orders. '+(failed||stale?'Expect a failure. ':'Expect a pass. ')+'Run node reply.test.cjs';
   $('saved').textContent='';
   $('step').setAttribute('aria-valuetext',step+' of '+n+' replies received');
   $('position').textContent=(order+1)+' / '+total;
@@ -113,8 +113,8 @@ function draw(){
   $('status').textContent=!end?'Replay in progress':trace.failed?trace.missing.length?'A panel is empty':'Stale result':trace.stale?'Correct finish after a stale write':'Correct result';
   $('status').className=end&&(trace.failed||trace.stale)?'bad':'';
   $('comparison').replaceChildren();
-  const mismatch=Object.keys(latest).find(k=>visible[k]!==latest[k]);
-  $('explain').textContent=!end?'Follow each request number from left to right.':trace.missing.length?'The global ID blocked the latest '+trace.missing[0]+' reply.':mismatch?'#'+(visible[mismatch]+1)+' finished after #'+(latest[mismatch]+1)+' and replaced it.'+(policy==='label'?' Same query, older version.':''):trace.stale?'An old result appeared briefly before the latest reply arrived.':'Only the latest request for each panel reached the screen.';
+  const mismatches=Object.keys(latest).filter(k=>visible[k]!==latest[k]);
+  $('explain').textContent=!end?'Follow each request number from left to right.':trace.missing.length?'The global ID blocked the latest '+trace.missing[0]+' reply.':mismatches.length?mismatches.map(k=>k+' showed #'+(visible[k]+1)+' instead of #'+(latest[k]+1)+'.').join(' ')+(policy==='label'?' Same query, older version.':''):trace.stale?'An old result appeared briefly before the latest reply arrived.':'Only the latest request for each panel reached the screen.';
   const describe=i=>i==null?'Empty':'#'+(i+1)+' '+rows[i].query;
   for(const key of Object.keys(latest)){
     const tr=$('comparison').insertRow();
@@ -158,7 +158,14 @@ $('save').onclick=()=>{
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const requests = ${JSON.stringify(rows,null,2)};
-const orders = ${JSON.stringify(model.orders.map(o=>o.map(i=>i+1)))};
+const selected = ${JSON.stringify(model.orders[order].map(i=>i+1))};
+const number = ${order+1};
+function* permutations(ids) {
+  if (!ids.length) yield [];
+  for (const id of ids) {
+    for (const tail of permutations(ids.filter(other=>other!==id))) yield [id,...tail];
+  }
+}
 const lastSent = requests.length;
 const latestId = {}, latestQuery = {};
 requests.forEach(({panel,query},i)=>{
@@ -169,18 +176,31 @@ requests.forEach(({panel,query},i)=>{
 function accept(id, panel, query) {
   return ${rules[policy][1]};
 }
-test('Only current replies may paint each panel',()=>{
-  for(const order of orders){
-    const visible={};
-    for(const id of order){
-      const {panel,query}=requests[id-1];
-      if(accept(id,panel,query)){
-        assert.equal(id,latestId[panel],'stale write on '+panel+' in '+order);
-        visible[panel]=id;
-      }
-    }
-    assert.deepEqual(visible,latestId,'wrong final panels in '+order);
+function inspect(order) {
+  const visible = {}, stale = [];
+  for (const id of order) {
+    const {panel,query} = requests[id-1];
+    if (!accept(id,panel,query)) continue;
+    if (id !== latestId[panel]) stale.push(panel+' request '+id);
+    visible[panel] = id;
   }
+  const wrong = Object.keys(latestId).filter(k=>visible[k]!==latestId[k]);
+  return {visible,stale,wrong};
+}
+test('Only current replies may paint each panel',t=>{
+  const first = inspect(selected);
+  t.diagnostic('Order '+number+' = '+selected.join(' > '));
+  t.diagnostic('Expected '+JSON.stringify(latestId)+' | Visible '+JSON.stringify(first.visible));
+  t.diagnostic('Stale writes: '+(first.stale.join(', ')||'none'));
+  let total=0, failed=0, stale=0;
+  for (const ids of permutations(requests.map((_,i)=>i+1))) {
+    const result = ids.join()===selected.join() ? first : inspect(ids);
+    total++;
+    if (result.wrong.length) failed++;
+    if (result.stale.length) stale++;
+  }
+  t.diagnostic(failed+' of '+total+' end incorrectly. '+stale+' of '+total+' contain a stale write.');
+  assert.deepEqual({failed,stale},{failed:0,stale:0});
 });
 `;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([src],{type:'text/plain'}));

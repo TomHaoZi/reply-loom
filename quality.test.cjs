@@ -89,6 +89,33 @@ mkdirSync(dir,{recursive:true});
  const dl=page.waitForEvent('download');await page.click('#save');
  const file=await (await dl).path();
  assert.equal(spawnSync(process.execPath,[file]).status,0);
+ // Use the same six-request scenario on a phone, including a non-default permutation.
+ await page.selectOption('#preset',{index:3});
+ await page.setViewportSize({width:320,height:568});
+ await fit('mixed narrow');
+ await audit('mixed narrow');
+ assert.equal(await text('counts'),'540 of 720 end incorrectly');
+ assert.match(await text('explain'),/Search showed #1 instead of #5. Preview showed #2 instead of #6/);
+ await page.focus('#prev');await press('Enter');
+ assert.equal(await text('position'),'719 / 720');
+ await screenshot('mixed');
+ assert.match(await page.locator('#plot').getAttribute('aria-label'),/Request 6.*Request 5.*Request 4.*Request 3.*Request 1.*Request 2/);
+ for(const fixed of [false,true]){
+   if(fixed){await page.focus('#fix');await press('Enter')}
+   const pending=page.waitForEvent('download');
+   await page.focus('#save');await press('Enter');
+   const path=await (await pending).path();
+   for(let run=0;run<2;run++){
+     const output=spawnSync(process.execPath,[path],{encoding:'utf8'});
+     assert.equal(output.status,fixed?0:1);
+     assert.match(output.stdout,/Order 719 = 6 > 5 > 4 > 3 > 1 > 2/);
+     assert.ok(output.stdout.includes(await text('counts')+'. '+(fixed?0:720)+' of 720 contain a stale write.'));
+     assert.ok(output.stdout.includes(fixed?'Stale writes: none':'Stale writes: Search request 1, Preview request 2'));
+   }
+ }
+ await screenshot('mixed-fixed');
+ await audit('mixed fixed');
+ await page.selectOption('#preset',{index:0});
  await page.evaluate(()=>{URL.createObjectURL=()=>{throw Error('simulated download failure')}});
  await page.click('#save');assert.match(await text('saved'),/unavailable/);
  await page.selectOption('#preset',{index:2});
@@ -98,6 +125,6 @@ mkdirSync(dir,{recursive:true});
  await page.waitForFunction(()=>document.querySelector('#play').textContent.includes('Replay')&&document.querySelector('#progress').textContent==='3 / 3');
  assert.equal(await text('status'),'Stale result');
  assert.deepEqual(errors,[]);
- console.log('PASS: 10 viewports, 10 axe scans, keyboard flow, validation, table geometry, undo, 720-order export, rejected download and complete replay');
+ console.log('PASS: 10 viewports, 12 axe scans, selected-order exports twice each, keyboard flow, validation, table geometry, undo, 720-order export, rejected download and complete replay');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e); process.exitCode=1});
