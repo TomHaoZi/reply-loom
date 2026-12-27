@@ -20,8 +20,8 @@ A query can change and then change back. Matching text lets an older “map” o
 
 ## Evidence and limits
 
-Five model tests and a browser suite passed locally. The suite ran three deliberately failing exports and three corrected exports. The largest model covers 720 response orders. All requests start before the first response and all succeed. The lab cannot determine how often these orders occur in production. A next step would be to model new launches between replies.
+Six model tests and a browser suite passed locally. The suite ran three deliberately failing exports and three corrected exports. The largest model covers 720 response orders. All requests start before the first response and all succeed. The lab cannot determine how often these orders occur in production. A next step would be to model new launches between replies.
 
 ## Credits
 
-OpenAI Codex designed and implemented the complete app at the entrant's direction, including code, visual design, synthetic examples, tests, screenshots and documentation. The entrant does not claim manual coding. Codex used the design-taste-frontend skill for visual guidance, Node.js for testing and Playwright with headless Chromium for browser verification and screenshots. The browser app uses HTML, CSS, JavaScript, system fonts and original SVG, with no runtime dependencies.
+OpenAI Codex designed and implemented the complete app at the entrant's direction, including code, visual design, synthetic examples, tests, screenshots and documentation. The entrant does not claim manual coding. Codex used the design-taste-frontend skill for visual guidance, Node.js for testing and axe-core for automated accessibility checks and Playwright with headless Chromium for browser verification and screenshots. The browser app uses HTML, CSS, JavaScript, system fonts and original SVG, with no runtime dependencies.

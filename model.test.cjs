@@ -31,3 +31,21 @@ test('all 720 permutations are unique and per-panel filtering is safe',()=>{
 test('invalid sizes, labels and panel names are rejected',()=>{
  for(const r of [[],example('a'),example('a',' '),example('a','a'.repeat(25)),example(...'abcdefg'),[{},{}]])assert.throws(()=>analyze(r));
 });
+test('all panel assignments agree with independent counting formulas',()=>{
+ const factorial=n=>n<2?1:n*factorial(n-1);
+ for(let n=2;n<=6;n++){
+   const total=factorial(n);
+   for(let mask=0;mask<2**n;mask++){
+     const rows=Array.from({length:n},(_,i)=>({panel:mask&(1<<i)?'Search':'Preview',query:String(i%3)}));
+     const groups=['Search','Preview'].map(k=>rows.filter(r=>r.panel===k)).filter(a=>a.length);
+     const m=analyze(rows);
+     // Within each panel, every candidate is equally often the last to arrive.
+     const alternatives=groups.reduce((v,a)=>v*a.length,1);
+     const ties=groups.reduce((v,a)=>v*a.filter(r=>r.query===a.at(-1).query).length,1);
+     assert.deepEqual(m.counts.every,{failed:total-total/alternatives,stale:alternatives>1?total:0});
+     assert.deepEqual(m.counts.label,{failed:total-total/ties,stale:ties>1?total:0});
+     assert.deepEqual(m.counts.global,{failed:groups.length>1?total:0,stale:0});
+     assert.deepEqual(m.counts.panel,{failed:0,stale:0});
+   }
+ }
+});

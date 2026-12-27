@@ -8,11 +8,13 @@ Which reply wins when search results arrive backwards? Edit a burst of requests,
 
 Open **index.html** directly in a modern browser. No build, server, API key or network access is needed.
 
+On narrow screens, **Edit requests & rule** opens the editor. **View replay** returns to the trace.
+
 1. Press **Replay**. The latest search, “maple”, arrives first. The old result “ma” eventually overwrites it.
 2. Press the right arrow to wrap to order 1. The screen finishes correctly, but two outdated results flashed first. **Show next failure** jumps to a wrong finish.
 3. Choose **Same query, new data**. Request 1 and request 3 both say “map”. Matching strings cannot distinguish their versions.
 4. Choose **Two independent panels**. A single global ID leaves Preview empty. Download the test and run `node reply.test.cjs` with Node 22. The failing assertion names the arrival order.
-5. Choose **Apply fix**. Download again under a fresh filename and run it. The latest ID for each panel passes all six orders. Change the exported accept function to try another rule.
+5. Choose **Apply fix**. Use **Undo fix** to compare the same order again, then reapply the fix. Download again under a fresh filename and run it. The latest ID for each panel passes all six orders. Change the exported accept function to try another rule.
 
 [Mobile view](lab-390.png) · [Submission description](SUBMISSION.md)
 
@@ -28,18 +30,19 @@ Counts describe exhaustive coverage of this finite model. They do not estimate r
 
 ## Reproduce the checks
 
-Run `node --test model.test.cjs`. Five tests cover transient writes, repeated queries, missing panels, six-request coverage and input validation.
+Run `node --test model.test.cjs`. Six tests cover transient writes, repeated queries, missing panels, six-request coverage input validation and all 124 panel assignments for two to six requests.
 
 For the optional browser suite, from this directory on macOS or Linux, with Node 22 and npm installed, run
 
 ```sh
-npm install --prefix .qa playwright@1.66.1
+npm install --prefix .qa playwright@1.66.1 axe-core@4.14.1
 export PLAYWRIGHT_BROWSERS_PATH="$PWD/.qa/browsers"
 .qa/node_modules/.bin/playwright install chromium --only-shell
 NODE_PATH="$PWD/.qa/node_modules" node browser.test.cjs
+NODE_PATH="$PWD/.qa/node_modules" node quality.test.cjs
 ```
 
-The suite regenerates both PNGs, checks horizontal overflow at 320, 390, 768, 880, 1024 and 1440 pixels, interacts with the real page, and executes the six generated tests from the built-in examples. Run only on trusted project code. Tested locally with Node 22.23.3 and Playwright 1.66.1 in headless Chromium. Other browser engines and screen readers remain unverified.
+The suite regenerates both PNGs, checks horizontal overflow at 320, 390, 768, 880, 1024 and 1440 pixels, interacts with the real page, and executes the six generated tests from the built-in examples. Run only on trusted project code. Tested locally with Node 22.23.3 and Playwright 1.66.1 in headless Chromium. The additional quality suite checks ten viewport sizes, performs ten axe-core accessibility scans, and exercises keyboard navigation, undo, invalid input, a 720-order download and simulated export failure. Its captures go to .qa/evidence. These checks passed in headless Chromium. Other browser engines and real screen readers remain unverified.
 
 | Scenario and starting rule | Wrong finishes | Orders with stale writes | Wrong finishes after fix |
 | --- | ---: | ---: | ---: |
@@ -49,4 +52,4 @@ The suite regenerates both PNGs, checks horizontal overflow at 320, 390, 768, 88
 
 ## Authorship and tools
 
-Built for Syntax Hacks 2026 during the event window. At the entrant's direction, OpenAI Codex designed and implemented the project, wrote the tests and documentation, and generated the screenshots from the running app. The entrant does not claim to have hand-coded it. Codex used the design-taste-frontend skill for design guidance, Node.js for tests, and Playwright with headless Chromium for browser checks and captures. The shipped app uses standard browser APIs, system fonts and original inline SVG. No third-party runtime packages, external assets or starter repository.
+Built for Syntax Hacks 2026 during the event window. At the entrant's direction, OpenAI Codex designed and implemented the project, wrote the tests and documentation, and generated the screenshots from the running app. The entrant does not claim to have hand-coded it. Codex used the design-taste-frontend skill for design guidance, Node.js for tests, and axe-core for automated accessibility checks and Playwright with headless Chromium for browser checks and captures. The shipped app uses standard browser APIs, system fonts and original inline SVG. No third-party runtime packages, external assets or starter repository.

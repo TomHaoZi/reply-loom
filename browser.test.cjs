@@ -32,6 +32,7 @@ const {spawnSync}=require('node:child_process');
      else assert.match(run.stdout,/ERR_ASSERTION/);
    }
  }
+ await p.click('#toggle');
  await p.fill('[aria-label="Query 1"]',' ');assert.ok(await p.isHidden('#plot'));
  await p.fill('[aria-label="Query 1"]','<img src=x>');assert.equal(await p.locator('img').count(),0);
  for(let i=0;i<3;i++)await p.click('#add');

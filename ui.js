@@ -7,13 +7,30 @@ const rules={
   global:['One global ID','id === lastSent'],
   panel:['Latest ID per panel','id === latestId[panel]']
 };
-let rows, model, order, step, timer, policy;
+let rows, model, order, step, timer, policy, previous;
+const reasons={
+ every:'Any reply can paint a panel, even when its request is out of date.',
+ label:'Matching text can admit an old result when the same query runs twice.',
+ global:'A single ID can block the newest reply for another panel.',
+ panel:'Each panel remembers its own newest request ID and ignores older replies.'
+};
+const narrow=matchMedia('(max-width: 799px)');
+function expand(open){
+ $('toggle').setAttribute('aria-expanded',String(open));
+ $('settings').hidden=!open;
+ $('toggle').textContent=open?'Hide editor ↑':'Edit requests & rule ↓';
+}
+function layout(){expand(!narrow.matches || !!$('error').textContent)}
+narrow.addEventListener('change',layout);
+$('toggle').onclick=()=>expand($('settings').hidden);
+$('view').onclick=()=>{expand(false);$('board').focus();$('board').scrollIntoView({block:'start'})};
+
 function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Replay'}
 function load(){
-  const n=$('preset').selectedIndex;
+  previous=null;const n=$('preset').selectedIndex;
   rows=presets[n].map((query,i)=>({query,panel:n===2 && i===1?'Preview':'Search'}));
   policy=['every','label','global'][n];
-  fields();check();
+  fields();check();layout();
 }
 function fields(){
   $('fields').replaceChildren();
@@ -22,7 +39,7 @@ function fields(){
     row.className='row';
     row.innerHTML='<b>'+(i+1)+'</b><select aria-label="Panel '+(i+1)+'"><option>Search</option><option>Preview</option></select><input maxlength="24" aria-label="Query '+(i+1)+'"><button aria-label="Remove request '+(i+1)+'">×</button>';
     const [,select,input,remove]=row.children;
-    select.value=r.panel;input.value=r.query;
+    select.value=r.panel;input.value=r.query;input.setAttribute('aria-describedby','error');
     select.onchange=()=>{r.panel=select.value;custom()};
     input.oninput=()=>{r.query=input.value;custom()};
     remove.disabled=rows.length===2;
@@ -33,10 +50,14 @@ function fields(){
 }
 function custom(){$('preset').selectedIndex=3;check()}
 function check(){
-  stop();
+  $('reason').textContent=reasons[policy];
+  stop();previous=null;
+  const invalid=rows.findIndex(r=>!r.query.trim());
+  document.querySelectorAll('.row input').forEach((el,i)=>el.setAttribute('aria-invalid',String(!rows[i].query.trim())));
+  $('view').disabled=$('toggle').disabled=invalid!==-1;
   try{model=analyze(rows)}catch(e){
     document.querySelector('[value="'+policy+'"]').checked=true;
-    $('error').textContent=e.message;
+    $('error').textContent=invalid>=0?'Enter a query for request '+(invalid+1)+' to resume.':e.message;
     document.querySelector('.output').hidden=$('save').disabled=true;return;
   }
   $('error').textContent='';
@@ -44,7 +65,7 @@ function check(){
   order=model.orders.length-1; step=rows.length; draw();
 }
 function choose(key){
-  stop();policy=key;step=rows.length;
+  stop();$('reason').textContent=reasons[key];previous=key==='panel'?policy:null;policy=key;step=rows.length;
   if(!document.querySelector('.output').hidden)draw();
 }
 for(const [key,[name]] of Object.entries(rules)){
@@ -60,7 +81,12 @@ function draw(){
   const total=orders.length,{failed,stale}=counts[policy];
   document.querySelector('[value="'+policy+'"]').checked=true;
   $('find').hidden=!failed;
-  $('plot').setAttribute('aria-label','Arrival order '+seq.map(i=>i+1).join(', '));
+  $('ruleName').textContent='Rule · '+rules[policy][0];
+  $('reason').textContent=reasons[policy];
+  $('plot').setAttribute('aria-label','Arrival order. '+trace.steps.map(({i,accept,wrong},j)=>'Request '+(i+1)+' '+rows[i].panel+' '+rows[i].query+', '+(j>=step?'pending':wrong?'stale':accept?'applied':'ignored')).join('. '));
+  $('hint').textContent=(failed||stale?'Expect a failure. ':'Expect a pass. ')+'Run node reply.test.cjs';
+  $('saved').textContent='';
+  $('step').setAttribute('aria-valuetext',step+' of '+n+' replies received');
   $('position').textContent=(order+1)+' / '+total;
   $('step').max=n;$('step').value=step;$('progress').textContent=step+' / '+n;
   const height=n*46;
@@ -68,11 +94,11 @@ function draw(){
   $('plot').replaceChildren();
   for(const [j,s] of trace.steps.entries()){
     const y=s.i*46+23,z=j*46+23;
-    const color=j>=step?'#739185':s.wrong?'#ff9baf':s.accept?'#9bf4bb':'#bbc6c1';
-    lines+='<path d="M0 '+y+' C42 '+y+' 58 '+z+' 100 '+z+'" stroke="'+color+'" stroke-width="3" vector-effect="non-scaling-stroke" '+(!s.accept?'stroke-dasharray="5 4"':'')+'/>';
+    const color=j>=step?'#9bbab1':s.wrong?'#ff9baf':s.accept?'#9bf4bb':'#bbc6c1';
+    lines+='<path d="M0 '+y+' C42 '+y+' 58 '+z+' 100 '+z+'" stroke="'+color+'" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke" '+(!s.accept?'stroke-dasharray="5 4"':'')+'/>';
     for(const side of ['left','right']){
       const el=document.createElement('div');
-      el.className=side;el.style.top=((side==='left'?y:z)-16)+'px';
+      el.className=side+(j===step-1?' recent':'');el.title=rows[s.i].panel+' · '+rows[s.i].query;el.style.top=((side==='left'?y:z)-16)+'px';
       el.style.color=color;
       const badge=document.createElement('b');badge.textContent=s.i+1;
       const caption=document.createElement('span');
@@ -86,23 +112,29 @@ function draw(){
   const end=step===n;
   $('status').textContent=!end?'Replay in progress':trace.failed?trace.missing.length?'A panel is empty':'Stale result':trace.stale?'Correct finish after a stale write':'Correct result';
   $('status').className=end&&(trace.failed||trace.stale)?'bad':'';
-  $('comparison').innerHTML='<b>Panel</b><b>Expected</b><b>On screen</b>';
+  $('comparison').replaceChildren();
+  const mismatch=Object.keys(latest).find(k=>visible[k]!==latest[k]);
+  $('explain').textContent=!end?'Follow each request number from left to right.':trace.missing.length?'The global ID blocked the latest '+trace.missing[0]+' reply.':mismatch?'#'+(visible[mismatch]+1)+' finished after #'+(latest[mismatch]+1)+' and replaced it.'+(policy==='label'?' Same query, older version.':''):trace.stale?'An old result appeared briefly before the latest reply arrived.':'Only the latest request for each panel reached the screen.';
   const describe=i=>i==null?'Empty':'#'+(i+1)+' '+rows[i].query;
   for(const key of Object.keys(latest)){
+    const tr=$('comparison').insertRow();
     for(const val of [key,describe(latest[key]),describe(visible[key])]){
-      const cell=document.createElement('span');cell.textContent=val;$('comparison').append(cell);
+      const cell=tr.insertCell();cell.textContent=val;
+      if(cell.cellIndex===2 && end && visible[key]!==latest[key])cell.className='bad';
     }
   }
   $('counts').textContent=failed+' of '+total+' end incorrectly';
   $('bar').style.setProperty('--bad',(failed/total*100)+'%');
   $('detail').textContent=stale+' of '+total+' contain a stale write, even if later corrected.';
-  $('fix').disabled=policy==='panel';$('fix').textContent=policy==='panel'?'Fix active':'Apply fix';
+  $('fix').disabled=policy==='panel'&&!previous;
+  $('fix').textContent=policy==='panel'?(previous?'Undo fix':'Fix active'):'Apply fix';
+  if(policy==='panel')$('explain').textContent=end?'Each panel kept only its latest reply. '+(previous?'The previous rule ended incorrectly in '+counts[previous].failed+' of '+total+' orders.':''):$('explain').textContent;
   $('code').textContent='if ('+rules[policy][1]+') {\n  render(panel, result);\n}';
 }
 $('preset').onchange=load;
 $('add').onclick=()=>{rows.push({panel:'Search',query:'query '+(rows.length+1)});fields();custom();$('fields').lastChild.querySelector('input').select()};
 $('help').onclick=()=>document.querySelector('dialog').showModal();
-$('fix').onclick=()=>choose('panel');
+$('fix').onclick=()=>choose(previous||'panel');
 for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>{
   stop();const n=model.orders.length;order=(order+delta+n)%n;step=rows.length;draw()
 };
@@ -121,6 +153,7 @@ $('play').onclick=()=>{
   timer=setInterval(()=>{step++;draw();if(step===rows.length)stop()},950);
 };
 $('save').onclick=()=>{
+  try{
   const src=`// Reply Loom | Run with node reply.test.cjs | IDs start at 1
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -152,5 +185,9 @@ test('Only current replies may paint each panel',()=>{
 `;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([src],{type:'text/plain'}));
   a.download='reply.test.cjs';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+  $('saved').textContent='Download requested. Check your Downloads folder for reply.test.cjs.';
+  }catch{
+    $('saved').textContent='Download unavailable. Enable downloads for this page and try again.';
+  }
 };
 load();
