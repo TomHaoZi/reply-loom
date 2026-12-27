@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reply Loom · Async request lab</title><link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script><script defer src="ui.js"></script></head>
+<body><header><nav><strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#16392f"/><path d="M6 9C19 9 13 23 26 23M6 16H26M6 23C19 23 13 9 26 9" stroke="#baf6cd" stroke-width="2.6" fill="none"/></svg>Reply Loom</strong>
+<button id="help">How it works</button></nav></header>
+<main>
+<div class="intro"><div><h1>Which reply wins?</h1><p>Replay out-of-order responses and catch stale UI updates.</p></div>
+<button id="save">Download test ↓</button></div>
+<div class="grid"><section class="inputs"><h2>Request sequence</h2>
+<label for="preset">Scenario</label><select id="preset"><option>Search as you type</option><option>Same query, new data</option><option>Two independent panels</option><option disabled>Custom sequence</option></select>
+<div class="labels"><span>Panel</span><span>Query</span></div>
+<div id="fields"></div>
+<button id="add">+ Add request</button><p id="error" role="alert"></p>
+<h2>Update rule</h2><div id="rules"></div>
+</section>
+<section class="output" aria-label="Replay results">
+<div class="board">
+<div class="tools"><h2>Response order</h2><div><button id="prev" aria-label="Previous order">←</button><span id="position"></span><button id="next" aria-label="Next order">→</button></div></div>
+<div class="axis"><span>Sent</span><span>Received</span></div>
+<div id="plot" role="img"></div>
+<div class="controls"><button id="play">▶ Replay</button><input type="range" min="0" id="step" aria-label="Responses received"><span id="progress"></span></div>
+<p id="event" aria-live="polite"></p>
+</div>
+<div class="result"><div id="status" aria-live="polite"></div>
+<div id="comparison"></div>
+<div class="summary"><div><h2>All response orders</h2><div id="counts"></div></div><button id="fix">Apply fix</button></div>
+<div id="bar"></div><button id="find">Show next failure →</button><p id="detail"></p>
+<details><summary>Inspect the rule</summary><pre id="code"></pre></details>
+</div></section></div>
+<footer>Runs locally · Synthetic requests only · All requests start before any reply arrives.</footer>
+</main>
+<dialog><form method="dialog"><button>Close</button></form><h2>How it works</h2>
+<p>Imagine typing three searches before any results load. The latest request for each panel should be the only one allowed to paint it. A repeated query can return different data, so compare request numbers too.</p>
+<p>Choose a scenario or edit the synthetic labels. Follow a line from launch to arrival. Arrows change the arrival order. Scrub the timeline to see the screen after each reply.</p>
+<p>A failed order ends with an old or empty panel. A stale write can also flash briefly and be corrected later. The lab counts both across every permutation, without assigning probabilities.</p>
+<p>Apply fix keeps a separate latest request ID for each panel. Download test saves your example as a Node.js test with an editable update rule. It checks every write and final panel, so unsafe rules can fail on purpose.</p>
+<p>Scope covers 2–6 successful replies. Errors, cancellation, retries, actual network timing and real app code are outside the model. Edits disappear on reload.</p></dialog>
+</body></html>
