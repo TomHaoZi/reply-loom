@@ -4,6 +4,12 @@ Which reply wins when search results arrive backwards? Edit a burst of requests,
 
 ![Reply Loom showing the oldest result overwriting the newest search](lab-1440.png)
 
+## Trace update · 27 December 2026
+
+The [original submission](https://github.com/TomHaoZi/reply-loom/tree/08bc8b1980275ba35f9da249b0841e193fee5cf5) remains available. This revision separates crossing lines, highlights the current arrival, labels the source panel in mixed traces and marks the steps on a taller scrubber. The model and exported test logic are unchanged.
+
+In headless Chromium, the updated trace for order 719 showed six panel labels at widths of 320, 390, 640, 720 and 1440 CSS pixels. With reduced motion enabled, tapping Previous left no active animations. The 720 × 450 check approximates a 1440 × 900 layout at 200% zoom.
+
 ## Try it in a minute
 
 Open **index.html** directly in a modern browser. No build, server, API key or network access is needed.
@@ -65,4 +71,4 @@ The suite regenerates both PNGs, checks horizontal overflow at 320, 390, 768, 88
 
 ## Authorship and tools
 
-Built for Syntax Hacks 2026 during the event window. At the entrant's direction, OpenAI Codex designed and implemented the project, wrote the tests and documentation, and generated the screenshots from the running app. The entrant does not claim to have hand-coded it. Codex used the design-taste-frontend skill for design guidance, Node.js for tests, and axe-core for automated accessibility checks and Playwright with headless Chromium for browser checks and captures. The shipped app uses standard browser APIs, system fonts and original inline SVG. No third-party runtime packages, external assets or starter repository.
+Built for Syntax Hacks 2026 during the event window. At the entrant's direction, OpenAI Codex designed and implemented the project, wrote the tests and documentation, and generated the screenshots from the running app. The entrant does not claim to have hand-coded it. Codex used the design-taste-frontend skill for design guidance and tom-industrial-ui for the trace update, Node.js for tests, and axe-core for automated accessibility checks and Playwright with headless Chromium for browser checks and captures. The shipped app uses standard browser APIs, system fonts and original inline SVG. No third-party runtime packages, external assets or starter repository.

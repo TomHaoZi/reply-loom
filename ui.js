@@ -94,12 +94,23 @@ function draw(){
   $('position').textContent=(order+1)+' / '+total;
   $('step').max=n;$('step').value=step;$('progress').textContent=step+' / '+n;
   const height=n*46;
-  let lines='';
+  const split=Object.keys(latest).length>1;
+  const paths=[];
+  $('step').style.setProperty('--interval',100/n+'%');
   $('plot').replaceChildren();
   for(const [j,s] of trace.steps.entries()){
     const y=s.i*46+23,z=j*46+23;
     const color=j>=step?'#9bbab1':s.wrong?'#ff9baf':s.accept?'#9bf4bb':'#bbc6c1';
-    lines+='<path d="M0 '+y+' C42 '+y+' 58 '+z+' 100 '+z+'" stroke="'+color+'" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke" '+(!s.accept?'stroke-dasharray="5 4"':'')+'/>';
+    // Stagger crossings and draw the current arrival above earlier strands.
+    const active=j===step-1;
+    const shift=30*(s.i/(n-1)-.5);
+    const d='M0 '+y+' C'+(41+shift)+' '+y+' '+(59+shift)+' '+z+' 100 '+z;
+    const dash=j>=step?'2 5':s.accept?'':'6 4';
+    const strand='<g><path d="'+d+'" stroke="var(--board)" stroke-width="'+(active?8:6)+'"/>'+
+      '<path d="'+d+'" stroke="'+color+'" stroke-width="'+(active?4:2)+'" '+
+      (dash?'stroke-dasharray="'+dash+'" ':'')+(active?'class="current"':'')+'/></g>';
+    if(j>=step) paths.unshift(strand);
+    else paths.push(strand);
     for(const side of ['left','right']){
       const el=document.createElement('div');
       el.className=side+(j===step-1?' recent':'');el.title=rows[s.i].panel+' · '+rows[s.i].query;el.style.top=((side==='left'?y:z)-16)+'px';
@@ -107,11 +118,16 @@ function draw(){
       const badge=document.createElement('b');badge.textContent=s.i+1;
       const caption=document.createElement('span');
       caption.textContent=side==='left'?rows[s.i].query:j>=step?'Pending':s.wrong?'Stale':s.accept?'Applied':'Ignored';
+      if(split && side==='left'){
+        const panel=document.createElement('small');
+        panel.textContent=rows[s.i].panel;
+        caption.prepend(panel);
+      }
       el.append(badge,caption);$('plot').append(el);
     }
   }
   $('plot').style.height=height+'px';
-  $('plot').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 100 '+height+'" preserveAspectRatio="none" fill="none">'+lines+'</svg>');
+  $('plot').insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 100 '+height+'" preserveAspectRatio="none" fill="none">' + paths.join('') + '</svg>');
   $('event').textContent=current?'#'+(current.i+1)+(current.accept?' updated ':' skipped ')+rows[current.i].panel+' · '+rows[current.i].query:'Waiting for the first reply.';
   const end=step===n;
   $('status').textContent=!end?'Replay in progress':trace.failed?trace.missing.length?'A panel is empty':'Stale result':trace.stale?'Correct finish after a stale write':'Correct result';
@@ -132,7 +148,7 @@ function draw(){
   $('detail').textContent=stale+' of '+total+' contain a stale write, even if later corrected.';
   $('fix').disabled=policy==='panel'&&!previous;
   $('fix').textContent=policy==='panel'?(previous?'Undo fix':'Fix active'):'Apply fix';
-  if(policy==='panel')$('explain').textContent=end?'Each panel kept only its latest reply. '+(previous?'The previous rule ended incorrectly in '+counts[previous].failed+' of '+total+' orders.':''):$('explain').textContent;
+  if(policy==='panel')$('explain').textContent=end?'Each panel kept only its latest reply. '+(previous?'Incorrect finishes across all orders: '+counts[previous].failed+' → 0.':''):$('explain').textContent;
   $('code').textContent='if ('+rules[policy][1]+') {\n  render(panel, result);\n}';
 }
 $('preset').onchange=load;

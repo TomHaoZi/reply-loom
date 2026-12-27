@@ -16,7 +16,7 @@ window.addEventListener('load',()=>{
 });
 </script>
 <main hidden>
-<div class="intro"><div><h1>Which reply wins?</h1><p>Press Replay to see how a late response can overwrite a newer result.</p></div>
+<div class="intro"><div><h1>Which reply wins?</h1><p>Replay a late reply, then apply the fix to check every order.</p></div>
 <div class="scenario"><label for="preset">Scenario</label><select id="preset"><option>Search as you type</option><option>Same query, new data</option><option>Two independent panels</option><option>Two panels, six replies</option><option disabled>Custom sequence</option></select></div></div>
 <div class="grid"><section class="inputs" aria-labelledby="editor"><button id="toggle" aria-expanded="false" aria-controls="settings">Edit requests &amp; rule</button><div id="settings"><h2 id="editor">Request sequence</h2>
 <div class="labels"><span>Panel</span><span>Query</span></div>
@@ -27,7 +27,7 @@ window.addEventListener('load',()=>{
 <section class="output" aria-label="Replay results">
 <div class="board" tabindex="-1" id="board">
 <div class="tools"><h2>Response order</h2><div><button id="prev" aria-label="Previous order">←</button><span id="position" aria-live="polite" aria-atomic="true"></span><button id="next" aria-label="Next order">→</button></div></div>
-<div id="ruleName"></div><div class="axis"><span>Sent</span><span>Received</span></div>
+<div id="ruleName"></div><div class="axis"><span>Sent</span><span>Arrival</span></div>
 <div id="plot" role="img"></div>
 <div class="controls"><button id="play">▶ Replay</button><input type="range" min="0" id="step" aria-label="Responses received"><span id="progress"></span></div>
 <p id="event" aria-live="polite"></p>

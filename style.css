@@ -7,16 +7,16 @@ nav,.intro,.tools,.tools div,.axis,.controls,.summary,strong,.left,.right,#rules
 nav{height:62px}strong{font-size:22px;letter-spacing:-1px}
 button,input,select{border-radius:8px;border:1px solid #bccdc2;background:white;color:inherit;font:inherit;font-size:14px;min-width:0;padding:9px}
 button,select,input[type=range],input[type=radio]{cursor:pointer;accent-color:var(--green)}
-button{font-weight:600;padding:10px 15px;transition:background .16s}
+button{font-weight:600;padding:10px 15px}
 button:hover:not(:disabled){background:#def5e6;color:#12392c}
 button:disabled{opacity:.62;cursor:default}
 :focus-visible{outline:3px solid #4884df;outline-offset:2px}
 .intro{margin:33px 0 27px}
-h1{font-size:clamp(32px,4vw,48px);line-height:1.14;letter-spacing:-.05em;font-weight:650}
+h1{font-size:clamp(32px,4vw,48px);line-height:1.14;letter-spacing:-.03em;font-weight:650}
 p,footer,#counts{color:#506559;margin-top:6px}
-h2,#status{font-size:20px;letter-spacing:-.035em;font-weight:650}
+h2,#status{font-size:20px;letter-spacing:-.02em;font-weight:650}
 .grid{display:grid;grid-template-columns:355px 1fr;align-items:start;gap:22px}
-section,dialog{background:white;border:1px solid var(--edge);border-radius:18px;overflow:hidden}
+section,dialog{background:white;border:1px solid var(--edge);border-radius:14px;overflow:hidden}
 .inputs,.result,.board,dialog{padding:24px}
 .axis{font-size:12px;font-weight:600;color:#54695d}
 
@@ -78,8 +78,10 @@ main,nav{max-width:680px}
 #find{border:none;color:var(--green);padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 
 @media(prefers-reduced-motion:no-preference){
-#plot path{animation:reveal .32s ease-out}
-@keyframes reveal{from{opacity:.2}}
+#plot .current{animation:reveal .14s ease-out}
+button{transition:transform .14s}
+button:active:not(:disabled){transform:translateY(1px)}
+@keyframes reveal{from{opacity:.58}}
 }
 @media(max-width:520px){
 .tools button{min-height:40px}
@@ -91,7 +93,7 @@ h1{font-size:clamp(30px,4vw,44px)}
 .scenario{width:280px}
 .scenario label,.labels,th{color:#415e51;font-weight:600;font-size:13px;margin-bottom:5px}
 .scenario label{display:block}
-select,input:not([type=radio],[type=range]){border-color:#80978b}
+select,input:not([type=radio],[type=range]){border-color:#71857c}
 button,select,.row input{min-height:42px}
 #toggle,#view{display:none}
 #ruleLabel{border-top:1px solid var(--edge);padding-top:17px;margin:20px 0 8px}
@@ -99,13 +101,37 @@ button,select,.row input{min-height:42px}
 #reason{margin-top:14px}
 #ruleName{color:#c6e6d8;font-size:14px}
 .axis{margin:15px 0 0}
-.board{background-color:#10362e;background-image:radial-gradient(#d1ffe31c 1px,transparent 1px);background-size:16px 16px}
+.board{--board:#102b28;background:var(--board)}
+#plot{background:repeating-linear-gradient(transparent 0 22px,#ffffff12 22px 23px,transparent 23px 46px)}
+#plot path{vector-effect:non-scaling-stroke}
+.left small{display:block;font:11px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;color:#c1d4cf}
+.left span{min-width:0}
+.axis span:last-child{width:102px}
+#position,#progress,#counts,td{font-variant-numeric:tabular-nums}
+.tools button{border-color:#71938a;min-width:44px;min-height:44px}
+.board :focus-visible{outline-color:#fff}
+.tools button:hover:not(:disabled){background:#345d51;color:white}
+#fix:hover:enabled,#save:hover:enabled{background:#10482a}
 .board b{flex-basis:25px;line-height:23px}
 .right{width:102px;justify-content:start}
 .left{width:130px}
 #plot svg{left:138px;width:calc(100% - 250px)}
-.recent b{box-shadow:0 0 0 3px #ffffff25}
-#step{height:32px}
+.recent b{outline:2px solid currentColor;outline-offset:2px}
+.recent span{font-weight:700}
+#step{margin:0 4px;height:44px;min-width:0;border:0;border-radius:0;background:transparent}
+@supports selector(input::-webkit-slider-runnable-track){
+ #step{appearance:none}
+ #step::-webkit-slider-runnable-track{
+   height:16px;
+   background:linear-gradient(#91b3a9,#91b3a9) center / calc(100% - 16px) 2px no-repeat,
+    linear-gradient(#91b3a9,#91b3a9) right 7px center / 2px 10px no-repeat,
+    repeating-linear-gradient(90deg,#91b3a9 0 2px,transparent 2px var(--interval)) center / calc(100% - 16px) 10px no-repeat;
+ }
+ #step::-webkit-slider-thumb{
+   appearance:none;background:#bcf9d3;width:16px;height:16px;border-radius:50%;
+   box-shadow:0 0 0 2px var(--board)
+ }
+}
 #event{min-height:20px}
 #progress{white-space:nowrap}
 #play{color:#0e3928;background:#bcf9d3}
@@ -151,14 +177,13 @@ nav{height:56px}
 .board,.result{padding:16px}
 .board{scroll-margin:8px}
 #rules{grid-template-columns:1fr}
-.tools button{min-width:40px}
 }
 @media(max-width:540px){
 .export{flex-wrap:wrap}
 #save{width:100%}
 #ruleName{font-size:13px}
 .left{width:88px}
-.right{width:90px}
+.right,.axis span:last-child{width:90px}
 .left,.right{font-size:12px;gap:5px}
 #plot svg{left:93px;width:calc(100% - 189px)}
 .tools button{padding:3px 6px}
